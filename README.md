@@ -80,8 +80,9 @@ settings, Holidays, statistics, logs, `WS /ws`) belong to the web UI and may cha
 ### dmenu: `menu-idasen`
 
 [`scripts/menu-idasen`](scripts/menu-idasen) moves the Desk from any Linux desktop with dmenu. It
-lists the Presets with their Heights; pick one, or type a Height such as `105` or `105 cm`. Needs
-`curl`, `jq` and `dmenu`; `notify-send` is used when present.
+lists the Presets with their Heights; pick one, or type a Height such as `105` or `105 cm`. The last
+entry, "Pause for today" or "Unpause for today", pauses or resumes Automations. Needs `curl`, `jq`
+and `dmenu`; `notify-send` is used when present.
 
 ```sh
 install -m 755 scripts/menu-idasen ~/.local/bin/

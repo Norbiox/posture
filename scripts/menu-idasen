@@ -1,6 +1,6 @@
 #!/bin/sh
 # Moves the Desk to a Preset picked in dmenu, or to a Height typed into it (e.g. 105 or 105 cm),
-# through the Posture HTTP API.
+# through the Posture HTTP API. The last entry pauses or unpauses Automations for today.
 set -eu
 
 url=${POSTURE_URL:-http://posture.lan:8000}
@@ -38,10 +38,27 @@ done
 
 presets=$(curl -fsS "$url/api/presets") || die "cannot reach Posture at $url"
 entries=$(printf '%s\n' "$presets" | jq -r "$labels .[] | entry") || die "unexpected Preset list"
+state=$(curl -fsS "$url/api/state") || die "cannot reach Posture at $url"
+if [ "$(printf '%s' "$state" | jq -r '.paused')" = true ]; then
+  pause_entry='Unpause for today'
+else
+  pause_entry='Pause for today'
+fi
 
 # shellcheck disable=SC2086 # $menu is a command with arguments, splitting it is intended
-chosen=$(printf '%s\n' "$entries" | $menu -p 'Desk:') || exit 0
+chosen=$(printf '%s\n' "$entries" "$pause_entry" | $menu -p 'Desk:') || exit 0
 [ -n "$chosen" ] || exit 0
+
+if [ "$chosen" = "$pause_entry" ]; then
+  case $chosen in
+    Pause*) method=POST result='Automations paused until the end of today' ;;
+    *) method=DELETE result='Automations resumed' ;;
+  esac
+  response=$(curl -sS --fail-with-body -X "$method" "$url/api/pause") ||
+    die "$(detail "$response")"
+  notify "$result"
+  exit 0
+fi
 
 preset=$(printf '%s\n' "$presets" |
   jq -r --arg chosen "$chosen" "$labels first(.[] | select(entry == \$chosen) | .name) // empty")
